@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>VoiceTerm Remote</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-color: #0f0f10;
+      --card-bg: #18181b;
+      --border-color: #2e2e33;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --iphone-gold: #c5a059;
+      --iphone-silver: #e4e4e7;
+      --iphone-red: #ef4444;
+      --border-radius: 4px; /* Square/sharp edges */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-color);
+      color: var(--text-main);
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 15px;
+      justify-content: space-between;
+    }
+
+    header {
+      text-align: center;
+      width: 100%;
+      margin-bottom: 5px;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      text-transform: uppercase;
+    }
+
+    .neon-purple {
+      color: var(--iphone-gold);
+    }
+
+    #error-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #0f0f10;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+      text-align: center;
+      z-index: 999;
+    }
+
+    #error-screen.hidden {
+      display: none;
+    }
+
+    .error-card {
+      background: #18181b;
+      border: 2px solid var(--iphone-red);
+      padding: 25px;
+      border-radius: var(--border-radius);
+    }
+
+    .error-card h2 {
+      color: var(--iphone-red);
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+    }
+
+    /* Connection Status */
+    #status-badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: var(--border-radius);
+      font-size: 0.7rem;
+      font-weight: 600;
+      border: 1px solid var(--iphone-red);
+      color: var(--iphone-red);
+      margin-top: 2px;
+      text-transform: uppercase;
+    }
+
+    #status-badge.paired {
+      border-color: var(--iphone-gold);
+      color: var(--iphone-gold);
+    }
+
+    /* Main remote body */
+    .remote-container {
+      flex-grow: 1;
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      overflow: hidden;
+    }
+
+    /* Voice / Microphone Section */
+    .voice-section {
+      background: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      flex-grow: 0.8;
+      justify-content: center;
+    }
+
+    .mic-button-wrapper {
+      position: relative;
+      width: 70px;
+      height: 70px;
+    }
+
+    .mic-button {
+      width: 100%;
+      height: 100%;
+      border-radius: var(--border-radius);
+      background: #27272a;
+      border: 2px solid var(--border-color);
+      color: white;
+      font-size: 1.6rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      outline: none;
+      transition: all 0.2s;
+    }
+
+    .mic-button:active {
+      background: #3f3f46;
+    }
+
+    .mic-button.listening {
+      background: #27272a;
+      border-color: var(--iphone-gold);
+      color: var(--iphone-gold);
+    }
+
+    .transcript-box {
+      width: 100%;
+      height: 38px;
+      background: #09090b;
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      color: var(--text-main);
+      overflow-y: auto;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Layout Mode Switcher */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      align-self: flex-start;
+      margin-bottom: 1px;
+    }
+
+    .controls-section {
+      background: var(--card-bg);
+      border: 2px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .layout-switcher {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      width: 100%;
+    }
+
+    .switcher-btn {
+      background: #27272a;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 2px;
+      border-radius: var(--border-radius);
+      font-weight: 600;
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.2s;
+    }
+
+    .switcher-btn:active {
+      background: #3f3f46;
+    }
+
+    .switcher-btn.active {
+      border-color: var(--iphone-gold);
+      color: var(--iphone-gold);
+      background: #27272a;
+    }
+
+    .btn-icon {
+      font-size: 1.1rem;
+    }
+
+    /* Quick Keystroke Terminal Action Controls */
+    .control-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+    }
+
+    .action-btn {
+      background: #27272a;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 2px;
+      border-radius: var(--border-radius);
+      font-weight: 600;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .action-btn:active {
+      background: #3f3f46;
+    }
+
+    .action-btn.neon-border-cyan {
+      border-color: var(--iphone-silver);
+      color: var(--iphone-silver);
+    }
+
+    .action-btn.neon-border-pink {
+      border-color: var(--iphone-red);
+      color: var(--iphone-red);
+    }
+
+    .navigation-section {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .nav-btn {
+      padding: 8px 2px;
+      border-radius: var(--border-radius);
+      background: #27272a;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 600;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .nav-btn:active {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Error Screen -->
+  <div id="error-screen" class="hidden">
+    <div class="error-card">
+      <h2>Access Denied</h2>
+      <p id="error-message">Invalid or missing pairing token. Please scan the QR code displayed on the Dashboard screen again.</p>
+    </div>
+  </div>
+
+  <header>
+    <h1>Voice<span class="neon-purple">Term</span></h1>
+    <div id="status-badge">Connecting...</div>
+  </header>
+
+  <div class="remote-container">
+    
+    <!-- Voice Section -->
+    <div class="voice-section">
+      <span class="section-title">Voice Control</span>
+      
+      <div class="mic-button-wrapper">
+        <button id="mic-btn" class="mic-button">🎙️</button>
+      </div>
+      
+      <div id="transcript" class="transcript-box">
+        Tap mic and speak command.
+      </div>
+    </div>
+
+    <!-- Layout Navigation -->
+    <div class="controls-section">
+      <span class="section-title">Focus & View Options</span>
+      <div class="layout-switcher">
+        <button id="focus-term-btn" class="switcher-btn active">
+          <span class="btn-icon">🐚</span>
+          Terminal
+        </button>
+        <button id="focus-browser-btn" class="switcher-btn">
+          <span class="btn-icon">🌐</span>
+          Browser
+        </button>
+        <button id="focus-files-btn" class="switcher-btn">
+          <span class="btn-icon">📁</span>
+          Files View
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Terminal Keys -->
+    <div class="controls-section">
+      <span class="section-title">Quick Actions</span>
+      <div class="control-grid">
+        <button id="yes-btn" class="action-btn neon-border-cyan">Approve (Yes)</button>
+        <button id="no-btn" class="action-btn neon-border-pink">Deny (No)</button>
+        <button id="enter-btn" class="action-btn">⏎ Enter Key</button>
+        <button id="sigint-btn" class="action-btn">Cancel (Ctrl+C)</button>
+      </div>
+
+      <div class="navigation-section">
+        <button id="scroll-up-btn" class="nav-btn">Scroll Up ⬆️</button>
+        <button id="scroll-down-btn" class="nav-btn">Scroll Down ⬇️</button>
+        <button id="clear-btn" class="nav-btn">Clear Screen</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- Remote logic -->
+  <script src="remote.js"></script>
+</body>
+</html>

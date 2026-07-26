@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VoiceTerm Dashboard</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- xterm.css -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css" />
+  
+  <!-- Custom Styling -->
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <!-- Header Bar -->
+  <header class="header">
+    <div class="logo">
+      <span class="icon">🎙️</span>
+      <span class="title">Voice<span class="neon-text">Term</span></span>
+    </div>
+    
+    <div class="system-status">
+      <!-- Clickable Local Mic Indicator -->
+      <div id="local-mic-indicator" class="status-badge disconnected clickable-badge" title="Click to Toggle Local Microphone">
+        <span class="indicator-dot"></span>
+        <span class="badge-text">Local Mic Off</span>
+      </div>
+
+      <!-- Clickable Remote Indicator -->
+      <div id="remote-indicator" class="status-badge disconnected clickable-badge" title="Click to Show Pairing QR Code">
+        <span class="indicator-dot"></span>
+        <span class="badge-text">Remote Disconnected</span>
+      </div>
+
+      <div class="status-badge active-mode">
+        <span>Active Panel: </span>
+        <span id="active-panel-name" class="neon-cyan">Terminal</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout (2 columns) -->
+  <main class="grid-container">
+    
+    <!-- Pane 1: Terminal -->
+    <section id="pane-terminal" class="pane active-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <span class="pane-icon">🐚</span> Terminal
+        </div>
+        <div class="pane-actions">
+          <span class="voice-hint">Say "focus terminal"</span>
+        </div>
+      </div>
+      <div class="pane-body">
+        <div id="terminal-container"></div>
+      </div>
+    </section>
+
+    <!-- Pane 2: Right Pane (Browser or Folder View toggleable) -->
+    <section id="pane-right" class="pane">
+      
+      <!-- Sub-view: Browser -->
+      <div id="right-view-browser" class="sub-view">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="pane-icon">🌐</span> Mini Browser
+          </div>
+          <div class="browser-address-bar">
+            <button id="browser-back" title="Back">⬅️</button>
+            <button id="browser-refresh" title="Reload">🔄</button>
+            <input type="text" id="browser-url" value="http://localhost:3000" placeholder="Enter URL or search term...">
+          </div>
+          <div class="pane-actions">
+            <button id="btn-show-files" class="toggle-view-btn" title="Switch to File Explorer">📁 Files View</button>
+            <span class="voice-hint">Say "focus browser"</span>
+          </div>
+        </div>
+        <div class="pane-body browser-body">
+          <iframe id="browser-iframe" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+        </div>
+      </div>
+
+      <!-- Sub-view: Files List -->
+      <div id="right-view-files" class="sub-view hidden">
+        <div class="pane-header">
+          <div class="pane-title">
+            <span class="pane-icon">📁</span> Project Files (sandbox/)
+          </div>
+          <div class="pane-actions">
+            <button id="btn-show-browser" class="toggle-view-btn" title="Switch to Web Browser">🌐 Browser View</button>
+            <span class="voice-hint">Say "focus files"</span>
+          </div>
+        </div>
+        <div class="pane-body files-body">
+          <div id="file-tree" class="tree-list">
+            <div class="tree-empty">No files created yet. Speak to create one!</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Secure Pairing Overlay (displayed when remote is disconnected) -->
+  <div id="pairing-overlay" class="overlay">
+    <div class="overlay-card">
+      <h2>Connect Voice Remote</h2>
+      <p class="overlay-desc">Scan the QR code below on your mobile device to pair the secure remote controller, or bypass to continue using your local device microphone.</p>
+      
+      <div id="qrcode-container">
+        <!-- QR Code will be drawn here -->
+      </div>
+      
+      <div class="url-copy-box">
+        <p>Or visit this URL on your local Wi-Fi network:</p>
+        <code id="remote-url-text">Loading secure remote URL...</code>
+      </div>
+      
+      <div class="connection-status-msg">
+        <span class="spinner"></span> Waiting for mobile pairing...
+      </div>
+
+      <div style="margin-top: 20px; border-top: 1px solid var(--border-color); padding-top: 15px;">
+        <button id="btn-close-overlay" class="toggle-view-btn" style="width: 100%; padding: 12px; font-size: 1rem;">
+          🎙️ Continue with Local Mic
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Voice Feedback Toast -->
+  <div id="voice-toast" class="toast hidden">
+    <span class="toast-mic">🎙️</span>
+    <span id="toast-text" class="toast-message">Listening...</span>
+  </div>
+
+  <!-- Scripts -->
+  <!-- Socket.io -->
+  <script src="/socket.io/socket.io.js"></script>
+  <!-- xterm.js & addons -->
+  <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js"></script>
+  <!-- QRCode JS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- App JS logic -->
+  <script src="app.js"></script>
+</body>
+</html>
